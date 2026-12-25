@@ -262,17 +262,12 @@ jobs:
               }
 
               private void chooseMode() {
-                  String[] names = {"Pencere", "Tam ekran 1", "Tam ekran 2",
-                          "Tam ekran 3", "Tam ekran 4"};
-                  new AlertDialog.Builder(this)
-                          .setTitle("Uygulamalar nasıl açılsın?")
-                          .setSingleChoiceItems(names, mode(), (d, which) -> {
-                              getSharedPreferences("panel", MODE_PRIVATE).edit()
-                                      .putInt("mode", which).apply();
-                              showMode();
-                              d.dismiss();
-                          })
-                          .show();
+                  boolean full = mode() == 0;
+                  getSharedPreferences("panel", MODE_PRIVATE).edit()
+                          .putInt("mode", full ? 1 : 0).apply();
+                  showMode();
+                  toast(full ? "Uygulamalar tam ekran açılacak"
+                          : "Uygulamalar pencerede açılacak");
               }
 
               private void showMode() {
@@ -438,19 +433,13 @@ jobs:
                           | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                   ActivityOptions options = ActivityOptions.makeBasic();
                   options.setLaunchDisplayId(dex.getDisplayId());
-                  int mode = mode();
-                  Point size = new Point();
-                  dex.getRealSize(size);
-                  if (mode == 1 || mode == 2) {
+                  if (mode() != 0) {
+                      Point size = new Point();
+                      dex.getRealSize(size);
                       options.setLaunchBounds(new Rect(0, 0, size.x, size.y));
                   }
-                  if (mode == 3) options.setLaunchBounds(new Rect(0, 0, 0, 0));
-                  Bundle extras = options.toBundle();
-                  // 5: serbest pencere, 1: tam ekran
-                  if (mode == 2) extras.putInt("android.activity.windowingMode", 5);
-                  if (mode == 4) extras.putInt("android.activity.windowingMode", 1);
                   try {
-                      startActivity(intent, extras);
+                      startActivity(intent, options.toBundle());
                   } catch (SecurityException e) {
                       toast(label + ": telefon harici ekranda açmaya izin vermedi.");
                   } catch (Exception e) {
