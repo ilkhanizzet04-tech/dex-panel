@@ -109,6 +109,7 @@ jobs:
           import android.widget.LinearLayout;
           import android.widget.ScrollView;
           import android.widget.SeekBar;
+          import android.widget.TextClock;
           import android.widget.TextView;
           import android.widget.Toast;
 
@@ -234,12 +235,21 @@ jobs:
                   LinearLayout top = row();
                   LinearLayout titles = new LinearLayout(this);
                   titles.setOrientation(LinearLayout.VERTICAL);
-                  TextView title = new TextView(this);
-                  title.setText("Panel");
-                  title.setTextColor(Color.WHITE);
-                  title.setTextSize(28);
-                  title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-                  titles.addView(title);
+                  TextClock clock = new TextClock(this);
+                  clock.setFormat24Hour("HH:mm");
+                  clock.setFormat12Hour("HH:mm");
+                  clock.setTextColor(Color.WHITE);
+                  clock.setTextSize(52);
+                  clock.setIncludeFontPadding(false);
+                  clock.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                  titles.addView(clock);
+                  TextClock date = new TextClock(this);
+                  date.setFormat24Hour("d MMMM EEEE");
+                  date.setFormat12Hour("d MMMM EEEE");
+                  date.setTextColor(Color.WHITE);
+                  date.setTextSize(16);
+                  date.setPadding(0, dp(4), 0, dp(2));
+                  titles.addView(date);
                   status = new TextView(this);
                   status.setTextSize(13);
                   titles.addView(status);
