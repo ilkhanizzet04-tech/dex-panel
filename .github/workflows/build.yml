@@ -84,6 +84,7 @@ jobs:
           import android.content.res.ColorStateList;
           import android.content.res.Configuration;
           import android.graphics.Color;
+          import android.graphics.Point;
           import android.graphics.Rect;
           import android.graphics.Typeface;
           import android.graphics.drawable.ClipDrawable;
@@ -245,14 +246,7 @@ jobs:
                   top.addView(titles, new LinearLayout.LayoutParams(
                           0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
                   modeButton = iconButton(R.drawable.ic_full, "Açılış şekli", CARD);
-                  modeButton.setOnClickListener(v -> {
-                      boolean full = !fullScreen();
-                      getSharedPreferences("panel", MODE_PRIVATE).edit()
-                              .putBoolean("full", full).apply();
-                      showMode();
-                      toast(full ? "Uygulamalar tam ekran açılacak"
-                              : "Uygulamalar pencerede açılacak");
-                  });
+                  modeButton.setOnClickListener(v -> chooseMode());
                   showMode();
                   top.addView(modeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
                   ImageButton add = iconButton(R.drawable.ic_add, "Uygulama ekle", CARD);
@@ -263,12 +257,27 @@ jobs:
                   return top;
               }
 
-              private boolean fullScreen() {
-                  return getSharedPreferences("panel", MODE_PRIVATE).getBoolean("full", true);
+              private int mode() {
+                  return getSharedPreferences("panel", MODE_PRIVATE).getInt("mode", 1);
+              }
+
+              private void chooseMode() {
+                  String[] names = {"Pencere", "Tam ekran 1", "Tam ekran 2",
+                          "Tam ekran 3", "Tam ekran 4"};
+                  new AlertDialog.Builder(this)
+                          .setTitle("Uygulamalar nasıl açılsın?")
+                          .setSingleChoiceItems(names, mode(), (d, which) -> {
+                              getSharedPreferences("panel", MODE_PRIVATE).edit()
+                                      .putInt("mode", which).apply();
+                              showMode();
+                              d.dismiss();
+                          })
+                          .show();
               }
 
               private void showMode() {
-                  modeButton.setImageResource(fullScreen() ? R.drawable.ic_full : R.drawable.ic_window);
+                  modeButton.setImageResource(mode() == 0
+                          ? R.drawable.ic_window : R.drawable.ic_full);
               }
 
               private View buildDock() {
@@ -354,7 +363,7 @@ jobs:
                   List<String> ids = savedApps();
                   int width = getResources().getConfiguration().screenWidthDp - 32
                           - (landscape() ? DOCK + 16 : 0);
-                  int columns = Math.max(3, width / 88);
+                  int columns = Math.max(3, width / 80);
                   int cell = dp(width) / columns;
                   grid.setColumnCount(columns);
                   PackageManager pm = getPackageManager();
@@ -429,9 +438,17 @@ jobs:
                           | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
                   ActivityOptions options = ActivityOptions.makeBasic();
                   options.setLaunchDisplayId(dex.getDisplayId());
-                  if (fullScreen()) options.setLaunchBounds(new Rect(0, 0, 0, 0));
+                  int mode = mode();
+                  Point size = new Point();
+                  dex.getRealSize(size);
+                  if (mode == 1 || mode == 2) {
+                      options.setLaunchBounds(new Rect(0, 0, size.x, size.y));
+                  }
+                  if (mode == 3) options.setLaunchBounds(new Rect(0, 0, 0, 0));
                   Bundle extras = options.toBundle();
-                  if (fullScreen()) extras.putInt("android.activity.windowingMode", 1);
+                  // 5: serbest pencere, 1: tam ekran
+                  if (mode == 2) extras.putInt("android.activity.windowingMode", 5);
+                  if (mode == 4) extras.putInt("android.activity.windowingMode", 1);
                   try {
                       startActivity(intent, extras);
                   } catch (SecurityException e) {
