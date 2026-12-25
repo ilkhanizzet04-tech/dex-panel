@@ -98,6 +98,7 @@ jobs:
           import android.os.Handler;
           import android.os.Looper;
           import android.text.TextUtils;
+          import android.util.TypedValue;
           import android.view.Display;
           import android.view.Gravity;
           import android.view.KeyEvent;
@@ -107,6 +108,7 @@ jobs:
           import android.widget.ImageButton;
           import android.widget.ImageView;
           import android.widget.LinearLayout;
+          import android.widget.ProgressBar;
           import android.widget.ScrollView;
           import android.widget.SeekBar;
           import android.widget.TextClock;
@@ -115,6 +117,7 @@ jobs:
 
           import java.text.Collator;
           import java.util.ArrayList;
+          import java.util.Calendar;
           import java.util.Collections;
           import java.util.List;
           import java.util.Locale;
@@ -124,7 +127,7 @@ jobs:
               private static final int BG = Color.BLACK;
               private static final int CARD = Color.rgb(22, 22, 22);
               private static final int KEY = Color.rgb(46, 46, 46);
-              private static final int DOCK = 320;
+              private static final int GAP = 28;
               private static final String DEX_CATEGORY =
                       "com.samsung.android.hardware.display.category.DESKTOP";
 
@@ -140,6 +143,8 @@ jobs:
               private ImageButton muteButton;
               private ImageButton playButton;
               private ImageButton modeButton;
+              private LinearLayout root;
+              private ProgressBar seconds;
               private GridLayout grid;
               private TextView emptyText;
               private boolean dragging;
@@ -187,67 +192,106 @@ jobs:
               }
 
               private void buildScreen() {
-                  boolean wide = landscape();
-                  LinearLayout root = new LinearLayout(this);
-                  root.setOrientation(wide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+                  root = new LinearLayout(this);
                   root.setBackgroundColor(BG);
-                  root.setPadding(dp(16), dp(12), dp(16), dp(16));
+                  View scroll = buildGrid();
+                  LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, 0, 1);
+                  if (landscape()) {
+                      getWindow().getDecorView().setSystemUiVisibility(
+                              View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                              | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                              | View.SYSTEM_UI_FLAG_FULLSCREEN);
+                      root.setOrientation(LinearLayout.HORIZONTAL);
+                      root.setPadding(dp(16), dp(16), dp(16), dp(16));
+                      LinearLayout right = new LinearLayout(this);
+                      right.setOrientation(LinearLayout.VERTICAL);
+                      right.addView(scroll, fill);
+                      right.addView(buildDock(), spaced());
+                      root.addView(buildDeskClock(), new LinearLayout.LayoutParams(
+                              0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
+                      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                              0, LinearLayout.LayoutParams.MATCH_PARENT, 1);
+                      p.leftMargin = dp(GAP);
+                      root.addView(right, p);
+                  } else {
+                      root.setOrientation(LinearLayout.VERTICAL);
+                      root.setPadding(dp(16), dp(12), dp(16), dp(16));
+                      root.addView(buildHeader());
+                      fill.topMargin = dp(16);
+                      root.addView(scroll, fill);
+                      root.addView(buildDock(), spaced());
+                  }
+                  setContentView(root);
+              }
 
-                  LinearLayout main = new LinearLayout(this);
-                  main.setOrientation(LinearLayout.VERTICAL);
-                  main.addView(buildHeader());
+              private View buildGrid() {
                   LinearLayout content = new LinearLayout(this);
                   content.setOrientation(LinearLayout.VERTICAL);
                   emptyText = new TextView(this);
-                  emptyText.setText("Henüz kısayol yok.\nSağ üstteki + tuşuna dokun.");
+                  emptyText.setText("Henüz kısayol yok.\n+ tuşuna dokunup ekle.");
                   emptyText.setTextColor(Color.LTGRAY);
                   emptyText.setTextSize(16);
                   emptyText.setGravity(Gravity.CENTER);
-                  emptyText.setPadding(0, dp(60), 0, 0);
+                  emptyText.setPadding(0, dp(40), 0, 0);
                   content.addView(emptyText);
                   grid = new GridLayout(this);
                   content.addView(grid);
                   ScrollView scroll = new ScrollView(this);
                   scroll.setVerticalScrollBarEnabled(false);
                   scroll.addView(content);
-                  LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT, 0, 1);
-                  fill.topMargin = dp(16);
-                  main.addView(scroll, fill);
+                  return scroll;
+              }
 
-                  if (wide) {
-                      root.addView(main, new LinearLayout.LayoutParams(
-                              0, LinearLayout.LayoutParams.MATCH_PARENT, 1));
-                      LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-                              dp(DOCK), LinearLayout.LayoutParams.WRAP_CONTENT);
-                      p.leftMargin = dp(16);
-                      p.gravity = Gravity.CENTER_VERTICAL;
-                      root.addView(buildDock(), p);
-                  } else {
-                      root.addView(main, new LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-                      root.addView(buildDock(), spaced());
-                  }
-                  setContentView(root);
+              private TextClock clock(String format, int size) {
+                  TextClock c = new TextClock(this);
+                  c.setFormat24Hour(format);
+                  c.setFormat12Hour(format);
+                  c.setTextColor(Color.WHITE);
+                  c.setTextSize(size);
+                  c.setMaxLines(1);
+                  c.setIncludeFontPadding(false);
+                  c.setFontFeatureSettings("tnum");
+                  c.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                  return c;
+              }
+
+              // Yatay masa saati
+              private View buildDeskClock() {
+                  LinearLayout desk = new LinearLayout(this);
+                  desk.setOrientation(LinearLayout.VERTICAL);
+                  TextClock time = clock("HH:mm", 100);
+                  time.setGravity(Gravity.CENTER);
+                  time.setAutoSizeTextTypeUniformWithConfiguration(
+                          48, 260, 2, TypedValue.COMPLEX_UNIT_SP);
+                  desk.addView(time, new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+                  seconds = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+                  seconds.setMax(59);
+                  seconds.setProgressTintList(ColorStateList.valueOf(Color.WHITE));
+                  seconds.setProgressBackgroundTintList(ColorStateList.valueOf(Color.GRAY));
+                  desk.addView(seconds, new LinearLayout.LayoutParams(
+                          LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
+                  LinearLayout bottom = row();
+                  LinearLayout texts = new LinearLayout(this);
+                  texts.setOrientation(LinearLayout.VERTICAL);
+                  texts.addView(clock("d MMMM EEEE", 20));
+                  status = new TextView(this);
+                  status.setTextSize(13);
+                  texts.addView(status);
+                  bottom.addView(texts, new LinearLayout.LayoutParams(
+                          0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                  addTools(bottom);
+                  desk.addView(bottom, spaced());
+                  return desk;
               }
 
               private View buildHeader() {
                   LinearLayout top = row();
                   LinearLayout titles = new LinearLayout(this);
                   titles.setOrientation(LinearLayout.VERTICAL);
-                  TextClock clock = new TextClock(this);
-                  clock.setFormat24Hour("HH:mm");
-                  clock.setFormat12Hour("HH:mm");
-                  clock.setTextColor(Color.WHITE);
-                  clock.setTextSize(52);
-                  clock.setIncludeFontPadding(false);
-                  clock.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-                  titles.addView(clock);
-                  TextClock date = new TextClock(this);
-                  date.setFormat24Hour("d MMMM EEEE");
-                  date.setFormat12Hour("d MMMM EEEE");
-                  date.setTextColor(Color.WHITE);
-                  date.setTextSize(16);
+                  titles.addView(clock("HH:mm", 52));
+                  TextClock date = clock("d MMMM EEEE", 16);
                   date.setPadding(0, dp(4), 0, dp(2));
                   titles.addView(date);
                   status = new TextView(this);
@@ -255,16 +299,20 @@ jobs:
                   titles.addView(status);
                   top.addView(titles, new LinearLayout.LayoutParams(
                           0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                  addTools(top);
+                  return top;
+              }
+
+              private void addTools(LinearLayout parent) {
                   modeButton = iconButton(R.drawable.ic_full, "Açılış şekli", CARD);
                   modeButton.setOnClickListener(v -> chooseMode());
                   showMode();
-                  top.addView(modeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
+                  parent.addView(modeButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
                   ImageButton add = iconButton(R.drawable.ic_add, "Uygulama ekle", CARD);
                   add.setOnClickListener(v -> chooseApps());
                   LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(48), dp(48));
                   p.leftMargin = dp(10);
-                  top.addView(add, p);
-                  return top;
+                  parent.addView(add, p);
               }
 
               private int mode() {
@@ -286,39 +334,32 @@ jobs:
               }
 
               private View buildDock() {
-                  LinearLayout dock = new LinearLayout(this);
-                  dock.setOrientation(LinearLayout.VERTICAL);
-                  dock.setPadding(dp(18), dp(18), dp(18), dp(18));
-                  dock.setBackground(round(CARD, 32));
-
-                  LinearLayout media = row();
-                  media.setGravity(Gravity.CENTER);
-                  addMedia(media, R.drawable.ic_prev, "Önceki",
-                          KeyEvent.KEYCODE_MEDIA_PREVIOUS, 60, KEY);
-                  playButton = addMedia(media, R.drawable.ic_play, "Oynat veya duraklat",
-                          KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, 76, Color.WHITE);
+                  LinearLayout dock = row();
+                  dock.setPadding(dp(8), dp(8), dp(8), dp(8));
+                  dock.setBackground(round(CARD, 30));
+                  addMedia(dock, R.drawable.ic_prev, "Önceki",
+                          KeyEvent.KEYCODE_MEDIA_PREVIOUS, CARD);
+                  playButton = addMedia(dock, R.drawable.ic_play, "Oynat veya duraklat",
+                          KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, Color.WHITE);
                   playButton.setImageTintList(ColorStateList.valueOf(Color.BLACK));
-                  addMedia(media, R.drawable.ic_next, "Sonraki",
-                          KeyEvent.KEYCODE_MEDIA_NEXT, 60, KEY);
-                  dock.addView(media);
-
-                  LinearLayout volumeRow = row();
-                  muteButton = iconButton(R.drawable.ic_vol, "Sesi kapat veya aç", KEY);
+                  addMedia(dock, R.drawable.ic_next, "Sonraki",
+                          KeyEvent.KEYCODE_MEDIA_NEXT, CARD);
+                  muteButton = iconButton(R.drawable.ic_vol, "Sesi kapat veya aç", CARD);
                   muteButton.setOnClickListener(v -> {
                       adjust(AudioManager.ADJUST_TOGGLE_MUTE);
                       refreshState();
                   });
-                  volumeRow.addView(muteButton, new LinearLayout.LayoutParams(dp(52), dp(52)));
+                  dock.addView(muteButton, new LinearLayout.LayoutParams(dp(44), dp(44)));
                   volume = new SeekBar(this);
                   volume.setContentDescription("Medya sesi");
                   LayerDrawable bar = new LayerDrawable(new Drawable[]{
-                          round(KEY, 26),
-                          new ClipDrawable(round(Color.WHITE, 26), Gravity.LEFT,
+                          round(KEY, 16),
+                          new ClipDrawable(round(Color.WHITE, 16), Gravity.LEFT,
                                   ClipDrawable.HORIZONTAL)});
                   bar.setId(0, android.R.id.background);
                   bar.setId(1, android.R.id.progress);
-                  volume.setMinHeight(dp(52));
-                  volume.setMaxHeight(dp(52));
+                  volume.setMinHeight(dp(32));
+                  volume.setMaxHeight(dp(32));
                   volume.setProgressDrawable(bar);
                   volume.setThumb(null);
                   volume.setSplitTrack(false);
@@ -341,24 +382,21 @@ jobs:
                           dragging = false;
                       }
                   });
-                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(52), 1);
-                  p.leftMargin = dp(12);
-                  volumeRow.addView(volume, p);
-                  LinearLayout.LayoutParams gap = spaced();
-                  gap.topMargin = dp(18);
-                  dock.addView(volumeRow, gap);
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(44), 1);
+                  p.setMargins(dp(4), 0, dp(10), 0);
+                  dock.addView(volume, p);
                   return dock;
               }
 
               private ImageButton addMedia(LinearLayout parent, int icon, String name, int key,
-                      int size, int color) {
+                      int color) {
                   ImageButton button = iconButton(icon, name, color);
                   button.setOnClickListener(v -> {
                       audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, key));
                       audio.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, key));
                   });
-                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(size), dp(size));
-                  p.setMargins(dp(12), 0, dp(12), 0);
+                  LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(44), dp(44));
+                  p.rightMargin = dp(4);
                   parent.addView(button, p);
                   return button;
               }
@@ -366,8 +404,8 @@ jobs:
               private void drawGrid() {
                   grid.removeAllViews();
                   List<String> ids = savedApps();
-                  int width = getResources().getConfiguration().screenWidthDp - 32
-                          - (landscape() ? DOCK + 16 : 0);
+                  int width = getResources().getConfiguration().screenWidthDp - 32;
+                  if (landscape()) width = (width - GAP) / 2;
                   int columns = Math.max(3, width / 80);
                   int cell = dp(width) / columns;
                   grid.setColumnCount(columns);
@@ -392,15 +430,7 @@ jobs:
                       ImageView image = new ImageView(this);
                       image.setImageDrawable(icon);
                       tile.addView(image, new LinearLayout.LayoutParams(dp(60), dp(60)));
-                      TextView text = new TextView(this);
-                      text.setText(label);
-                      text.setTextColor(Color.WHITE);
-                      text.setTextSize(12);
-                      text.setGravity(Gravity.CENTER);
-                      text.setSingleLine(true);
-                      text.setEllipsize(TextUtils.TruncateAt.END);
-                      text.setPadding(dp(4), dp(8), dp(4), 0);
-                      tile.addView(text);
+                      tile.setContentDescription(label);
                       final String title = label;
                       tile.setOnClickListener(v -> openOnDex(name, title));
                       tile.setOnLongClickListener(v -> {
@@ -409,13 +439,18 @@ jobs:
                       });
                       GridLayout.LayoutParams p = new GridLayout.LayoutParams();
                       p.width = cell;
-                      p.height = dp(108);
+                      p.height = dp(84);
                       grid.addView(tile, p);
                       shown++;
                   }
                   emptyText.setVisibility(shown == 0 ? View.VISIBLE : View.GONE);
               }
 
+          EOF_JAVA
+
+      - name: Uygulama kodunun devami
+        run: |
+          cat >> src/com/dexpanel/app/MainActivity.java <<'EOF_JAVA'
               // ---------- DeX ekraninda acma ----------
 
               private Display findDex() {
@@ -558,6 +593,12 @@ jobs:
               }
 
               private void refreshState() {
+                  Calendar now = Calendar.getInstance();
+                  if (seconds != null) seconds.setProgress(now.get(Calendar.SECOND));
+                  // Sabit goruntu ekranda iz birakmasin diye dakikada bir hafif kaydir
+                  int minute = now.get(Calendar.MINUTE);
+                  root.setTranslationX(dp(minute % 5 - 2));
+                  root.setTranslationY(dp(minute / 5 % 5 - 2));
                   boolean connected = findDex() != null;
                   status.setText(connected ? "DeX ekranı bağlı" : "DeX ekranı bağlı değil");
                   status.setTextColor(connected ? Color.LTGRAY : Color.rgb(255, 170, 90));
