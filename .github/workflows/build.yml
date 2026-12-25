@@ -88,6 +88,7 @@ jobs:
           import android.graphics.Rect;
           import android.graphics.Typeface;
           import android.graphics.drawable.ClipDrawable;
+          import android.graphics.drawable.ColorDrawable;
           import android.graphics.drawable.Drawable;
           import android.graphics.drawable.GradientDrawable;
           import android.graphics.drawable.LayerDrawable;
@@ -108,7 +109,6 @@ jobs:
           import android.widget.ImageButton;
           import android.widget.ImageView;
           import android.widget.LinearLayout;
-          import android.widget.ProgressBar;
           import android.widget.ScrollView;
           import android.widget.SeekBar;
           import android.widget.TextClock;
@@ -144,7 +144,6 @@ jobs:
               private ImageButton playButton;
               private ImageButton modeButton;
               private LinearLayout root;
-              private ProgressBar seconds;
               private GridLayout grid;
               private TextView emptyText;
               private boolean dragging;
@@ -165,6 +164,7 @@ jobs:
                   displays = (DisplayManager) getSystemService(Context.DISPLAY_SERVICE);
                   setVolumeControlStream(AudioManager.STREAM_MUSIC);
                   getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  getWindow().setBackgroundDrawable(new ColorDrawable(BG));
                   getWindow().setStatusBarColor(BG);
                   getWindow().setNavigationBarColor(BG);
                   buildScreen();
@@ -266,12 +266,6 @@ jobs:
                           48, 260, 2, TypedValue.COMPLEX_UNIT_SP);
                   desk.addView(time, new LinearLayout.LayoutParams(
                           LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
-                  seconds = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
-                  seconds.setMax(59);
-                  seconds.setProgressTintList(ColorStateList.valueOf(Color.WHITE));
-                  seconds.setProgressBackgroundTintList(ColorStateList.valueOf(Color.GRAY));
-                  desk.addView(seconds, new LinearLayout.LayoutParams(
-                          LinearLayout.LayoutParams.MATCH_PARENT, dp(6)));
                   LinearLayout bottom = row();
                   LinearLayout texts = new LinearLayout(this);
                   texts.setOrientation(LinearLayout.VERTICAL);
@@ -594,7 +588,6 @@ jobs:
 
               private void refreshState() {
                   Calendar now = Calendar.getInstance();
-                  if (seconds != null) seconds.setProgress(now.get(Calendar.SECOND));
                   // Sabit goruntu ekranda iz birakmasin diye dakikada bir hafif kaydir
                   int minute = now.get(Calendar.MINUTE);
                   root.setTranslationX(dp(minute % 5 - 2));
